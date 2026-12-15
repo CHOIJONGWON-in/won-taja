@@ -287,11 +287,13 @@ button.btn.end:active:not(:disabled){box-shadow:0 1px 0 var(--go-edge)}
           <label>번호<input id="f-num" type="number" min="1" max="40" required><select id="f-num-sel" hidden disabled></select></label>
           <label>이름<input id="f-name" type="text" maxlength="10" required autocomplete="off"></label>
           <button class="btn" type="submit">확인</button>
+          <button class="btn plain" id="f-num-back" type="button" hidden>명단에서 고르기</button>
           <p id="f-hint" class="small form-hint"></p>
         </form>
         <div id="student-show" class="actions" hidden>
           <span class="who" id="who"></span>
           <button class="btn plain" id="change-student" type="button">변경</button>
+          <p id="who-warn" class="small form-hint err-text" hidden></p>
         </div>
       </section>
 
@@ -397,7 +399,7 @@ button.btn.end:active:not(:disabled){box-shadow:0 1px 0 var(--go-edge)}
 <script>
 (() => {
 "use strict";
-const BUILD = "34";
+const BUILD = "35";
 const RELAY_URL = "https://script.google.com/macros/s/AKfycby0UYic8oFeD3ITRDmvxA7CKOr3gVmD-2opJN_mna0gfSB40421Yxwt4PMIE77xxmNb/exec"; // RELAY_URL_MARKER — 파일 배포용 사본에는 선생님 구글 시트 수집 창구(Apps Script 웹 앱) 주소가 들어가요
 const TEACHER_FILE = false; // TEACHER_FILE_MARKER — 교사용 독립 파일(Won_Taja_Teacher.html)에서는 true: 기록·명단·문장을 수집 창구에서 읽고 써요
 const TEST_MS = 5 * 60 * 1000;
@@ -523,6 +525,7 @@ function partial(ch, n){
 /* ---------- 저장소 ---------- */
 let records = [], storeMode = "local", db = null, canDownload = null, customTexts = null, customPassages = null, roster = null;
 const LS_KEY = "typing-g2-records", LS_TEXTS = "typing-g2-texts", LS_PASS = "typing-g2-passages", LS_ROSTER = "typing-g2-roster";
+let rosterLoaded = false;   // 명단을 저장소에서 한 번이라도 읽었는지(교사용 자동 등록이 읽기 전에 덮어쓰지 않게)
 function setChip(){
   const c = $("store-chip");
   if (storeMode === "db"){ c.textContent = "학급 공유 저장"; c.className = "chip"; }
@@ -538,7 +541,8 @@ function loadLocal(){
   roster = lsGet(LS_ROSTER, null);
   customPassages = lsGet(LS_PASS, null);
   storeMode = "local"; setChip();
-  if (!me) renderStudentForm();
+  if (!RELAY_URL) rosterLoaded = true;   // 이 컴퓨터의 명단이 곧 원본
+  if (!me) renderStudentForm(); else renderStudent();
   if (!test || !test.active) renderIntro(); else renderTextsSource();
   renderAll();
   setTimeout(() => { if (outbox().length) flushOutbox(); else fetchRank(); }, 1200);
@@ -571,8 +575,15 @@ function setLocalConfig(kind, doc){
   const key = {texts: LS_TEXTS, passages: LS_PASS, roster: LS_ROSTER}[kind];
   if (kind === "texts") customTexts = doc; else if (kind === "passages") customPassages = doc; else if (kind === "roster") roster = doc; else return;
   if (doc) lsSet(key, doc); else { try { localStorage.removeItem(key); } catch {} }
-  if (kind === "roster" && !me) renderStudentForm();
+  if (kind === "roster"){ if (!me) renderStudentForm(); else renderStudent(); }
   if (!test || !test.active) renderIntro(); else renderTextsSource();
+}
+/* 교사용(이 컴퓨터에만 저장하는 모드): 기록의 응시자 정보를 고쳐요 */
+function patchLocalRecords(ids, patch){
+  const set = new Set(ids); let n = 0;
+  records.forEach(r => { if (set.has(r.id)){ Object.assign(r, patch); n++; } });
+  if (!relayTeacher()) lsSet(LS_KEY, records);
+  renderAll(); return n;
 }
 async function initStore(){
   setChip(); $("store-chip").textContent = "저장소 연결 중…";
@@ -605,8 +616,8 @@ async function initStore(){
       if (app.onConfig) app.onConfig("passages");
     }, () => {});
     db.doc("config/roster").onSnapshot(s => {
-      roster = s.exists ? s.data() : null;
-      if (!me) renderStudentForm();
+      roster = s.exists ? s.data() : null; rosterLoaded = true;
+      if (!me) renderStudentForm(); else renderStudent();
       if (app.onConfig) app.onConfig("roster");
     }, () => {});
   }
@@ -708,6 +719,14 @@ function renderStudent(){
   else { form.hidden = true; show.hidden = false; $("who").textContent = `${me.grade}학년 ${me.cls}반 ${me.num}번 ${me.name}`; }
   $("start-btn").disabled = !me;
   $("start-hint").textContent = me ? "" : "↑ 먼저 위에서 학년·반·번호·이름을 입력하세요.";
+  // 선생님 명단에 같은 번호가 다른 이름으로 등록되어 있으면 알려 줘요(막지는 않아요)
+  const w = $("who-warn"), k = me ? parseRosterAll(roster && roster.text)[me.grade][me.cls] : null, reg = k ? (k.names[me.num] || "") : "";
+  if (me && reg && reg !== me.name){
+    w.textContent = reg === "-"
+      ? `선생님 명단에는 ${me.grade}학년 ${me.cls}반 ${me.num}번이 비워 둔 번호로 되어 있어요. 내 번호가 맞는지 확인하고, 다르면 [변경]을 눌러 고쳐 주세요.`
+      : `선생님 명단에는 ${me.grade}학년 ${me.cls}반 ${me.num}번이 '${reg}'(으)로 등록되어 있어요. 내 번호와 이름이 맞는지 확인하고, 다르면 [변경]을 눌러 고쳐 주세요.`;
+    w.hidden = false;
+  } else { w.textContent = ""; w.hidden = true; }
 }
 $("student-form").addEventListener("submit", e => {
   e.preventDefault();
@@ -720,9 +739,10 @@ $("student-form").addEventListener("submit", e => {
 // "2101 김길동"처럼 학번으로 쓰면 학년·반·번호가 모두 들어 있어요.
 function parseRosterAll(text){
   const all = {1:{}, 2:{}, 3:{}}; let curG = 2, cur = null;
-  const clsOf = (g, c) => all[g][c] || (all[g][c] = {size:0, names:{}, seq:0});
+  const clsOf = (g, c) => all[g][c] || (all[g][c] = {size:0, names:{}, seq:0, decl:0});
+  const nm = v => v === "-" ? "-" : String(v).replace(/_/g, " ").trim().slice(0, 10);   // 이름 안의 띄어쓰기는 명단 글에서 "_"로 써요
   String(text || "").split(/\r?\n/).forEach(raw => {
-    const line = raw.trim(); if (!line) return;
+    const line = raw.trim(); if (!line || line.startsWith("#")) return;   // "#" 줄은 설정·메모(예: "# 명단 잠금")
     let rest = line;
     const gm = line.match(/^([1-3])\s*학년\s*[:：]?\s*(.*)$/);
     if (gm){ curG = +gm[1]; cur = null; rest = gm[2].trim(); if (!rest) return; }
@@ -737,66 +757,80 @@ function parseRosterAll(text){
         const g = +sid[1], c = +sid[2], n = +sid[3]; if (!(c >= 1 && c <= MAX_CLS) || !(n > 0)) continue;
         const k = clsOf(g, c); let name = sid[4] || "";
         if (!name && i + 1 < tokens.length && !/^\d/.test(tokens[i+1])) name = tokens[++i];
-        if (name) k.names[n] = name.slice(0, 10);
+        if (name) k.names[n] = nm(name);
         k.size = Math.max(k.size, n); k.seq = n; continue;
       }
       if (!cur) continue;
       const pair = t.match(/^(\d{1,2})[.)\-:]?([^\d\s].*)$/);
-      if (pair){ const n = +pair[1]; cur.names[n] = pair[2].slice(0, 10); cur.seq = n; cur.size = Math.max(cur.size, n); continue; }
+      if (pair){ const n = +pair[1]; cur.names[n] = nm(pair[2]); cur.seq = n; cur.size = Math.max(cur.size, n); continue; }
       if (/^\d{1,2}$/.test(t)){
         const n = +t;
-        if (i + 1 < tokens.length && !/^\d/.test(tokens[i+1])){ cur.names[n] = tokens[++i].slice(0, 10); }
+        if (i + 1 < tokens.length && !/^\d/.test(tokens[i+1])){ cur.names[n] = nm(tokens[++i]); }
+        else cur.decl = Math.max(cur.decl, n);   // 이름 없이 숫자만: 선생님이 정한 인원
         cur.seq = n; cur.size = Math.max(cur.size, n); continue;
       }
-      cur.seq++; cur.names[cur.seq] = t.slice(0, 10); cur.size = Math.max(cur.size, cur.seq);
+      cur.seq++; cur.names[cur.seq] = nm(t); cur.size = Math.max(cur.size, cur.seq);
     }
   });
   return all;
 }
 function parseRoster(text, grade){ return parseRosterAll(text)[GRADES.includes(+grade) ? +grade : 2]; }
-let nameLocked = false;
+const rosterLocked = text => /^\s*#.*잠금/m.test(String(text || ""));   // 명단에 "# 명단 잠금" 줄이 있으면 명단에 있는 학생만 응시
+let nameLocked = false, manualNum = false;   // manualNum: 명단이 있는 반에서 "직접 입력"을 고른 상태
 function defaultGrade(){
   const all = parseRosterAll(roster && roster.text), gs = GRADES.filter(g => Object.keys(all[g]).length);
   return gs.length === 1 ? gs[0] : 0;   // 명단에 한 학년만 있으면 그 학년을 기본으로
 }
-const numCtl = () => $("f-num-sel").hidden ? $("f-num") : $("f-num-sel");   // 번호: 명단이 있으면 고르기(select), 없으면 직접 입력(input)
+const numCtl = () => $("f-num-sel").hidden ? $("f-num") : $("f-num-sel");   // 번호: 명단이 있으면 고르기(select), 없거나 직접 입력이면 input
 function fillSelect(sel, items){   // items: [{v, t, ph}] · 지금 값은 가능하면 유지, 아니면 안내 항목(ph)이나 첫 항목
   const cur = sel.value; sel.innerHTML = "";
   items.forEach(({v, t, ph}) => { const o = document.createElement("option"); o.value = String(v); o.textContent = t; if (ph) o.disabled = true; sel.appendChild(o); });
   const ok = [...sel.options].find(o => o.value === cur && !o.disabled);
   if (ok) sel.value = cur; else { const ph = [...sel.options].find(o => o.disabled); sel.value = ph ? ph.value : (sel.options[0] ? sel.options[0].value : ""); }
 }
-/* 응시자 입력: 명단이 있으면 학년·반·번호를 명단에 있는 것만 고르게 해요. 명단이 없는 학년·반은 직접 입력으로 남겨요. */
+/* 응시자 입력(35판): 명단에 있는 번호는 "3번 이름"으로 고르고, 명단에 없으면 "직접 입력"으로 번호와 이름을 넣어요.
+   직접 넣은 학생은 선생님 화면에서 명단에 자동 등록돼요. 명단이 잠겨 있으면(# 명단 잠금) 명단에 있는 학년·반·번호만 고를 수 있어요. */
 function renderStudentForm(){
-  const all = parseRosterAll(roster && roster.text), has = GRADES.some(g => Object.keys(all[g]).length);
+  const text = roster && roster.text, locked = rosterLocked(text);
+  const all = parseRosterAll(text), has = GRADES.some(g => Object.keys(all[g]).length);
   const gSel = $("f-grade"), cSel = $("f-cls"), nSel = $("f-num-sel"), nIn = $("f-num");
-  const grades = has ? GRADES.filter(g => Object.keys(all[g]).length) : GRADES;
+  const grades = locked && has ? GRADES.filter(g => Object.keys(all[g]).length) : GRADES;
   fillSelect(gSel, [{v: "", t: "선택", ph: true}, ...grades.map(g => ({v: g, t: g + "학년"}))]);
-  if (!GRADES.includes(+gSel.value) && grades.length === 1) gSel.value = String(grades[0]);
-  const g = +gSel.value, rc = GRADES.includes(g) ? all[g] : {}, classes = Object.keys(rc).map(Number).filter(c => c > 0).sort((a, b) => a - b);
-  const useRoster = has && classes.length > 0;
-  fillSelect(cSel, (useRoster ? classes : Array.from({length: MAX_CLS}, (_, i) => i + 1)).map(c => ({v: c, t: c + "반"})));
-  const c = +cSel.value, k = useRoster ? rc[c] : null, size = k ? Math.max(+k.size || 0, ...Object.keys(k.names).map(Number)) : 0;
+  if (!GRADES.includes(+gSel.value)){ const d = grades.length === 1 ? grades[0] : defaultGrade(); if (d) gSel.value = String(d); }
+  const g = +gSel.value, rc = GRADES.includes(g) ? all[g] : {}, rosterCls = Object.keys(rc).map(Number).filter(c => c > 0).sort((a, b) => a - b);
+  const limitCls = locked && has && rosterCls.length > 0;
+  fillSelect(cSel, (limitCls ? rosterCls : Array.from({length: MAX_CLS}, (_, i) => i + 1)).map(c => ({v: c, t: c + "반"})));
+  const c = +cSel.value, k = rc[c] || null, size = k ? Math.max(+k.size || 0, ...Object.keys(k.names).map(Number)) : 0;
   const nums = []; if (k) for (let n = 1; n <= size; n++) if (k.names[n] !== "-") nums.push(n);
-  const pick = nums.length > 0;
+  if (!nums.length || locked) manualNum = false;
+  const pick = nums.length > 0 && !manualNum;
   nSel.hidden = !pick; nSel.disabled = !pick; nIn.hidden = pick; nIn.disabled = pick;
-  if (pick) fillSelect(nSel, [{v: "", t: "번호 선택", ph: true}, ...nums.map(n => ({v: n, t: k.names[n] ? `${n}번 ${k.names[n]}` : `${n}번`}))]);
+  if (pick) fillSelect(nSel, [{v: "", t: "번호 선택", ph: true}, ...nums.map(n => ({v: n, t: k.names[n] ? `${n}번 ${k.names[n]}` : `${n}번`})), ...(locked ? [] : [{v: "new", t: "여기에 없어요 · 직접 입력"}])]);
+  $("f-num-back").hidden = !(manualNum && nums.length > 0);
   lookupName();
 }
 function lookupName(){
   const gSel = $("f-grade"); if (!GRADES.includes(+gSel.value)){ const d = defaultGrade(); if (d) gSel.value = d; }
   const grade = parseInt(gSel.value, 10), cls = parseInt($("f-cls").value, 10), num = parseInt(numCtl().value, 10);
   const nameEl = $("f-name"), hint = $("f-hint");
-  const all = parseRosterAll(roster && roster.text), rc = GRADES.includes(grade) ? all[grade] : {}, c = rc[cls];
+  const text = roster && roster.text, locked = rosterLocked(text);
+  const all = parseRosterAll(text), rc = GRADES.includes(grade) ? all[grade] : {}, c = rc[cls];
   const raw = c && num > 0 ? (c.names[num] || "") : "", found = raw === "-" ? "" : raw;   // "-" = 명단에서 비워 둔 번호
-  if (found){
+  if (found && !manualNum){
     nameEl.value = found; nameEl.readOnly = true; nameLocked = true;
-    hint.textContent = `명단에서 찾았어요: ${grade}학년 ${cls}반 ${num}번 ${found} · 이름이 다르면 선생님께 말씀하세요.`; hint.className = "small form-hint ok-text";
+    hint.textContent = `명단에서 찾았어요: ${grade}학년 ${cls}반 ${num}번 ${found} · 이름이 다르면 ${locked ? "선생님께 말씀하세요." : "번호 목록 맨 아래의 '직접 입력'을 고르세요."}`; hint.className = "small form-hint ok-text";
     return;
   }
   if (nameLocked){ nameEl.value = ""; nameLocked = false; }
   nameEl.readOnly = false; hint.className = "small form-hint muted";
-  if (!(num > 0)) { hint.textContent = $("f-num-sel").hidden ? "" : "번호를 고르면 이름이 채워져요. 내 번호가 없으면 선생님께 말씀하세요."; return; }
+  if (manualNum){   // 명단이 있는 반에서 직접 입력: 막지 않고 알려만 줘요. 선생님 화면에서 확인·조치해요.
+    if (!(num > 0)) hint.textContent = "내 번호와 이름을 직접 입력하세요. 입력한 내용은 선생님 명단에 등록돼요.";
+    else if (found){ hint.textContent = `${num}번은 명단에 '${found}'(으)로 등록되어 있어요. 본인이면 [명단에서 고르기]를 누르세요. 번호가 맞는데 이름이 다르면 내 이름을 입력하세요. 선생님이 확인해요.`; hint.className = "small form-hint err-text"; }
+    else if (raw === "-"){ hint.textContent = `${num}번은 명단에서 비워 둔 번호예요. 내 번호가 맞으면 이름을 입력하세요. 선생님이 확인해요.`; hint.className = "small form-hint err-text"; }
+    else hint.textContent = "명단에 없는 번호예요. 이름을 입력하면 선생님 명단에 등록돼요.";
+    return;
+  }
+  if (!(num > 0)) { hint.textContent = $("f-num-sel").hidden ? "" : (locked ? "번호를 고르면 이름이 채워져요. 내 번호가 없으면 선생님께 말씀하세요." : "번호를 고르면 이름이 채워져요. 내 번호나 이름이 없으면 목록 맨 아래의 '직접 입력'을 고르세요."); return; }
   if (raw === "-") { hint.textContent = `${grade}학년 ${cls}반 ${num}번은 명단에서 비어 있는 번호예요. 학년·반·번호를 확인하거나 선생님께 말씀하세요.`; return; }
   if (!GRADES.includes(grade)) { hint.textContent = "학년을 골라 주세요."; return; }
   if (!GRADES.some(g => Object.keys(all[g]).length)) { hint.textContent = ""; return; }
@@ -805,9 +839,13 @@ function lookupName(){
   if (!Object.keys(c.names).length) { hint.textContent = "이름을 직접 입력하세요."; return; }
   hint.textContent = c.size && num > c.size ? `${grade}학년 ${cls}반 명단은 ${c.size}번까지예요. 번호를 확인하거나 이름을 직접 입력하세요.` : `${grade}학년 ${cls}반 명단에 ${num}번 이름이 없어요. 이름을 직접 입력하세요.`;
 }
-$("f-grade").addEventListener("change", () => { renderStudentForm(); renderRank(); });
-$("f-cls").addEventListener("change", renderStudentForm);
-$("f-num-sel").addEventListener("change", lookupName);
+$("f-grade").addEventListener("change", () => { manualNum = false; renderStudentForm(); renderRank(); });
+$("f-cls").addEventListener("change", () => { manualNum = false; renderStudentForm(); });
+$("f-num-sel").addEventListener("change", () => {
+  if ($("f-num-sel").value === "new"){ manualNum = true; $("f-num").value = ""; renderStudentForm(); $("f-num").focus(); return; }   // 명단에 없어요 → 직접 입력
+  lookupName();
+});
+$("f-num-back").addEventListener("click", () => { manualNum = false; renderStudentForm(); $("f-num-sel").focus(); });
 $("f-num").addEventListener("input", () => {
   // 번호 칸에 학번(2103)을 넣으면 학년·반·번호로 나눠요
   const id = String($("f-num").value).trim().match(/^([1-3])(\d{1,2})(\d{2})$/);
@@ -816,7 +854,18 @@ $("f-num").addEventListener("input", () => {
 });
 $("change-student").addEventListener("click", () => {
   if (test && test.active) return;
-  if (me){ $("f-grade").value = me.grade; renderStudentForm(); $("f-cls").value = me.cls; renderStudentForm(); if ($("f-num-sel").hidden) $("f-num").value = me.num; else $("f-num-sel").value = String(me.num); $("f-name").value = me.name; }
+  if (me){
+    manualNum = false; $("f-grade").value = me.grade; renderStudentForm(); $("f-cls").value = me.cls; renderStudentForm();
+    const sel = $("f-num-sel");
+    if (sel.hidden) $("f-num").value = me.num;
+    else {
+      const k = parseRosterAll(roster && roster.text)[me.grade][me.cls], reg = k ? (k.names[me.num] || "") : "";
+      const listed = [...sel.options].some(o => o.value === String(me.num));
+      if (listed && (!reg || reg === me.name)) sel.value = String(me.num);
+      else if (!rosterLocked(roster && roster.text)){ manualNum = true; renderStudentForm(); $("f-num").value = me.num; }   // 명단과 다르게 넣었던 학생은 직접 입력 상태로
+    }
+    $("f-name").value = me.name;
+  }
   me = null; renderStudent(); renderAll(); lookupName(); numCtl().focus();
 });
 
@@ -1405,7 +1454,7 @@ async function fetchConfig(){   // 학생용·교사용 파일: 명단·문장·
     if (!data || !data.ok || !data.config || typeof data.config !== "object") return false;
     const c = data.config;
     ["roster", "texts", "passages"].forEach(k => { const v = c[k]; setLocalConfig(k, v && typeof v === "object" && Object.keys(v).length ? v : null); });
-    configAt = Date.now(); renderAll(); return true;
+    configAt = Date.now(); rosterLoaded = true; renderAll(); return true;
   } catch { return false; }
 }
 const LS_PIN = "typing-g2-teacher-pin";
@@ -1486,7 +1535,8 @@ const app = {
   get roster(){ return roster; }, get customTexts(){ return customTexts; }, get customPassages(){ return customPassages; },
   testActive: () => !!(test && test.active),
   refreshIntro: () => { if (!test || !test.active) renderIntro(); else renderTextsSource(); },
-  setLocalConfig, deleteRecord, addLocalRecords, renderAll,
+  setLocalConfig, deleteRecord, addLocalRecords, patchLocalRecords, renderAll, rosterLocked,
+  get rosterLoaded(){ return rosterLoaded; },
   onData: null, onConfig: null, showTeacher: null, hideTeacher: null,
   teacherReady(){ if (teacherState !== "ready"){ teacherState = "ready"; route(); } }
 };
@@ -1535,7 +1585,7 @@ async function initTeacher(){
 
 if (TEACHER_FILE && !location.hash) location.hash = "teacher";
 renderStudentForm(); renderStudent(); setLang(lang); route(); initStore();
-window.__typing = {buildSentence, partial, charStrokes, parseRoster, parseRosterAll, gradeOf, parsePassages, buildFocus, keyboardHTML, minuteChart, passageLines, PASSAGES,
+window.__typing = {buildSentence, partial, charStrokes, parseRoster, parseRosterAll, rosterLocked, gradeOf, parsePassages, buildFocus, keyboardHTML, minuteChart, passageLines, PASSAGES,
   relay: {queue: queueRelay, flush: flushOutbox, rank: fetchRank, rankData: () => rankData, state: () => ({...relayState, pending: outbox().length, enabled: relayEnabled(), url: RELAY_URL})}};
 })();
 </script>
