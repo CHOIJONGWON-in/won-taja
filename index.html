@@ -7,6 +7,7 @@
 </head>
 <body>
 <title>Won 타자검정프로그램</title>
+<meta name="claude:search" content="중학생이 한글과 영어 타자를 연습하고 5분 타자검정을 보는 페이지입니다. 학년·반·번호를 고른 뒤 한줄연습이나 문학작품 장문 타자검정을 하고, 줄을 다 치면 Enter를 눌러 다음 줄로 넘어가며, 끝나면 타수·정확도·자판 히트맵·순위를 봅니다. 밝은 파스텔 색의 둥근 카드 화면입니다. 타자 연습 프로그램, 타자 시험, typing test라고도 합니다.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800;900&family=Baloo+2:wght@700;800&display=swap">
@@ -98,6 +99,15 @@ button:disabled{opacity:.5;cursor:not-allowed}
 .target .done{color:#9AA7BF}
 .target .cur{background:var(--accent-soft);color:var(--accent-edge);border-radius:6px;box-shadow:0 3px 0 var(--accent)}
 .target .cur.wrong{background:var(--bad-soft);color:var(--bad);box-shadow:0 3px 0 var(--bad)}
+/* 줄 끝의 엔터 표시(34판): 한 줄을 다 치면 Enter를 눌러야 다음 줄로 넘어가요 */
+.target .ent{display:inline-flex;align-items:center;justify-content:center;width:1.5em;height:1.2em;margin-left:.3em;vertical-align:-.16em;border-radius:7px;border:2px solid var(--cap-edge);background:var(--cap);color:var(--muted);box-shadow:0 2px 0 var(--cap-edge)}
+.target .ent svg{width:.92em;height:.92em;display:block}
+.target .nb{white-space:nowrap}
+.target .ent.cur{background:var(--accent-soft);color:var(--accent-edge);border-color:var(--accent);box-shadow:0 3px 0 var(--accent);animation:ent-press 1s ease-in-out infinite}
+.target .ent.cur.wrong{background:var(--bad-soft);color:var(--bad);border-color:var(--bad);box-shadow:0 3px 0 var(--bad);animation:none}
+@keyframes ent-press{50%{transform:translateY(2px);box-shadow:0 1px 0 var(--accent)}}
+.ent-ic{display:inline-flex;align-items:center;justify-content:center;width:1.55em;height:1.25em;margin:0 .1em;vertical-align:-.2em;border-radius:6px;border:2px solid var(--cap-edge);background:var(--cap);color:var(--accent-edge);box-shadow:0 2px 0 var(--cap-edge)}
+.ent-ic svg{width:.9em;height:.9em;display:block}
 .typed{color:var(--ink);border-top:2px dashed var(--line);margin-top:10px;padding-top:8px}
 .typed .comp{color:var(--accent-edge);text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:5px}
 .caret{display:inline-block;width:3px;height:1.3em;background:var(--accent);border-radius:2px;vertical-align:-.2em;animation:blink 1s steps(1) infinite}
@@ -168,6 +178,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
 .kb-key{position:relative;flex:none;width:40px;height:42px;border-radius:9px;background:var(--cap);border:2px solid var(--cap-edge);box-shadow:0 2px 0 var(--cap-edge);display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1;font-weight:700;font-size:.95rem}
 .kb-key small{font-family:var(--font-num);font-size:.6rem;color:var(--muted);font-weight:700;margin-top:3px}
 .kb-key.space{width:230px;font-size:.78rem;font-weight:700}
+.kb-key.enter{width:66px;font-size:.78rem;font-weight:700}
 .kb-key.none{opacity:.5}
 .kb-err{position:absolute;top:-7px;right:-7px;min-width:17px;height:17px;padding:0 4px;border-radius:999px;background:var(--bad);color:#fff;font-size:.62rem;font-style:normal;font-weight:700;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 2px var(--panel)}
 .kb-legend{font-size:.78rem;color:var(--muted);margin:4px 0 0}
@@ -232,7 +243,7 @@ button.btn.end:active:not(:disabled){box-shadow:0 1px 0 var(--go-edge)}
 .export-box{background:var(--amber-soft);border:2px solid #fff;border-radius:16px;padding:14px 16px;margin-bottom:12px;font-size:.92rem;line-height:1.55;box-shadow:var(--clay-sm)}
 .export-box textarea{width:100%;min-height:110px;margin-top:8px;font:inherit;font-size:.8rem;color:var(--ink);background:#fff;border:2px solid var(--line);border-radius:12px;padding:8px}
 .r-local{margin-top:12px;padding:14px 16px;background:var(--amber-soft);border:2px solid #fff;border-radius:16px;font-size:.95rem;line-height:1.55;box-shadow:var(--clay-sm)}
-@media (prefers-reduced-motion:reduce){.typebox.shake{animation:none}.caret{animation:none}*{transition-duration:0s!important}.pb-badge,.pb-badge::after,.pb-ico,.result-big .n.pb{animation:none}}
+@media (prefers-reduced-motion:reduce){.typebox.shake{animation:none}.caret{animation:none}*{transition-duration:0s!important}.pb-badge,.pb-badge::after,.pb-ico,.result-big .n.pb{animation:none}.target .ent.cur{animation:none}}
 @media (max-width:960px){.layout{grid-template-columns:minmax(0,1fr)}.rank{position:static}}
 @media (max-width:600px){.stats,.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.keys{grid-template-columns:1fr}.line{font-size:1.25rem}.rules{grid-template-columns:1fr}.card{padding:16px;border-radius:18px}.btn-go span{font-size:1.6rem}}
 </style>
@@ -302,7 +313,7 @@ button.btn.end:active:not(:disabled){box-shadow:0 1px 0 var(--go-edge)}
           <div class="rules">
             <div class="rule"><span class="rule-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span><div><b id="rule-time-t">시간은 5분</b><p id="rule-time-p">첫 키를 누르는 순간 시계가 움직여요.</p></div></div>
             <div class="rule warn-rule"><span class="rule-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m9 9 6 6M15 9l-6 6"/></svg></span><div><b>틀리면 멈춰요</b><p>틀린 키는 입력되지 않고 칸이 <em>빨갛게</em> 흔들려요. 맞는 키를 눌러야 넘어가요.</p></div></div>
-            <div class="rule"><span class="rule-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="3"/><path d="M7 10h.01M11 10h.01M15 10h.01M8 14h8"/></svg></span><div><b>한/영 키 걱정 없어요</b><p>자판 위치로 채점해요. 문장을 다 치면 다음 문장으로 자동으로 넘어가요.</p></div></div>
+            <div class="rule"><span class="rule-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="3"/><path d="M7 10h.01M11 10h.01M15 10h.01M8 14h8"/></svg></span><div><b>줄 끝에서는 Enter</b><p>한 줄을 다 치면 <span class="ent-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 5v7a3 3 0 0 1-3 3H5"/><path d="M9 11l-4 4 4 4"/></svg></span> Enter를 눌러야 다음 줄로 넘어가요. 한/영 키는 걱정 없어요. 자판 위치로 채점해요.</p></div></div>
             <div class="rule"><span class="rule-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1" fill="currentColor"/></svg></span><div><b>목표는 정확도 100%</b><p>타수는 1분 동안 정확하게 누른 키(자모·글자) 수예요.</p></div></div>
           </div>
           <button class="btn-go" id="start-btn" type="button"><span id="start-label">검정 시작</span><small id="start-sub">5분 · 준비되면 누르세요</small></button>
@@ -386,7 +397,7 @@ button.btn.end:active:not(:disabled){box-shadow:0 1px 0 var(--go-edge)}
 <script>
 (() => {
 "use strict";
-const BUILD = "33";
+const BUILD = "34";
 const RELAY_URL = "https://script.google.com/macros/s/AKfycby0UYic8oFeD3ITRDmvxA7CKOr3gVmD-2opJN_mna0gfSB40421Yxwt4PMIE77xxmNb/exec"; // RELAY_URL_MARKER — 파일 배포용 사본에는 선생님 구글 시트 수집 창구(Apps Script 웹 앱) 주소가 들어가요
 const TEACHER_FILE = false; // TEACHER_FILE_MARKER — 교사용 독립 파일(Won_Taja_Teacher.html)에서는 true: 기록·명단·문장을 수집 창구에서 읽고 써요
 const TEST_MS = 5 * 60 * 1000;
@@ -488,6 +499,14 @@ function buildSentence(text, lang){
   const chars = [...text], strokes = [], start = [];
   chars.forEach((ch, ci) => { start.push(strokes.length); charStrokes(ch, lang).forEach(s => strokes.push({...s, ci})); });
   return {text, chars, strokes, start};
+}
+/* 검정·연습에서 치는 한 줄: 글자를 다 친 뒤 Enter를 눌러야 다음 줄로 넘어가요 (34판). Enter도 한 타로 세요. */
+const ENTER_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 5v7a3 3 0 0 1-3 3H5"/><path d="M9 11l-4 4 4 4"/></svg>';
+const keyName = l => l === "Space" ? "띄어쓰기" : l;
+function buildLine(text, lang){
+  const s = buildSentence(text, lang);
+  s.strokes.push({code: "Enter", shift: null, label: "Enter", ci: s.chars.length, enter: true});
+  return s;
 }
 function partial(ch, n){
   const cp = ch.charCodeAt(0);
@@ -837,7 +856,7 @@ function startTest(opts){
   }
   test = {lang, mode: practice ? "practice" : (lines ? "long" : "sent"), limit: practice ? null : TEST_MS, topic: focus ? "집중연습" : topic, lines: focus ? focus.pool : lines,
     queue: focus ? shuffle(focus.pool) : lines ? lines.slice() : shuffle(getTexts(lang)), active:true, startT:0, lastT:0, correct:0, errors:0, chars:0, keyStats:{}, errKeys:{}, segs:[], focus: focus ? focus.keys : null, wrong:false};
-  test.cur = buildSentence(nextText(), lang); test.k = 0;
+  test.cur = buildLine(nextText(), lang); test.k = 0;
   test.next = nextText();
   showStage("run");
   $("test-title").textContent = practice ? `${LANG_NAME[lang]} ${focus ? "집중 연습 · " + focus.keys.join(" ") : "한줄연습"}` : `${LANG_NAME[lang]} 타자검정 · 5분${topic ? " · " + topic : ""}`;
@@ -868,8 +887,10 @@ function renderLines(){
   let t = "";
   cur.chars.forEach((ch, i) => {
     const cls = i < ci ? "done" : (i === ci ? "cur" + (test.wrong ? " wrong" : "") : "");
-    t += `<span class="${cls}">${esc(ch === " " && i === ci ? "␣" : ch)}</span>`;
+    t += (i === cur.chars.length - 1 ? `<span class="nb">` : "") + `<span class="${cls}">${esc(ch === " " && i === ci ? "␣" : ch)}</span>`;
   });
+  const atEnter = k < cur.strokes.length && !!cur.strokes[k].enter;   // 글자를 다 쳐서 Enter를 누를 차례
+  t += `<span class="ent${atEnter ? " cur" + (test.wrong ? " wrong" : "") : ""}" role="img" aria-label="Enter" title="줄을 다 치면 Enter를 눌러요">${ENTER_SVG}</span>` + (cur.chars.length ? `</span>` : "");
   $("target").innerHTML = t;
   let typed = esc(cur.chars.slice(0, ci).join(""));
   if (ci < cur.chars.length){
@@ -889,17 +910,22 @@ function onKey(e){
   if (e.repeat) return;
   const now = performance.now();
   if (!test.startT){ test.startT = now; test.lastT = now; test.timer = setInterval(tick, 200); $("wrong-hint").textContent = ""; }
-  if (e.code === "Backspace" || e.code === "Enter") return;
+  if (e.code === "Backspace") return;
   const caps = e.getModifierState ? e.getModifierState("CapsLock") : false;
   $("caps-hint").textContent = caps ? "Caps Lock이 켜져 있어요" : "";
   const exp = test.cur.strokes[test.k];
   if (!exp) return;
+  const isEnter = e.code === "Enter" || e.code === "NumpadEnter";
+  if (isEnter && !exp.enter){
+    $("wrong-hint").innerHTML = `<span class="muted">아직 줄이 남았어요. ‘${esc(keyName(exp.label))}’ 부터 치고, Enter는 줄을 다 친 뒤에 눌러요.</span>`;
+    return;
+  }
   const shift = (exp.letter && test.lang === "en") ? (e.shiftKey !== caps) : e.shiftKey;
-  const ok = e.code === exp.code && (exp.shift === null || exp.shift === shift);
+  const ok = exp.enter ? isEnter : (e.code === exp.code && (exp.shift === null || exp.shift === shift));
   if (!ok){
     test.errors++; test.wrong = true; test.errKeys[exp.label] = (test.errKeys[exp.label] || 0) + 1;
     const box = $("typebox"); box.classList.remove("shake"); void box.offsetWidth; box.classList.add("shake");
-    $("wrong-hint").innerHTML = `<span class="warn">틀렸어요.</span> <span class="muted">‘${esc(exp.label === "Space" ? "띄어쓰기" : exp.label)}’ 를 쳐야 해요</span>`;
+    $("wrong-hint").innerHTML = `<span class="warn">틀렸어요.</span> <span class="muted">${exp.enter ? "줄을 다 쳤어요. ‘Enter’ 를 눌러야 다음 줄로 넘어가요" : "‘" + esc(keyName(exp.label)) + "’ 를 쳐야 해요"}</span>`;
     updateLive(); renderLines(); return;
   }
   const gap = now - test.lastT;
@@ -912,7 +938,9 @@ function onKey(e){
   $("wrong-hint").textContent = "";
   if (test.k >= test.cur.strokes.length){
     test.chars += test.cur.chars.length;
-    test.cur = buildSentence(test.next, test.lang); test.k = 0; test.next = nextText();
+    test.cur = buildLine(test.next, test.lang); test.k = 0; test.next = nextText();
+  } else if (test.cur.strokes[test.k].enter){
+    $("wrong-hint").innerHTML = `<span class="muted">줄을 다 쳤어요. <b>Enter</b>를 누르면 다음 줄로 넘어가요.</span>`;
   }
   updateLive(); renderLines();
   if (test.limit && elapsed() >= test.limit) finishTest();
@@ -1090,13 +1118,15 @@ function keyboardHTML(keys, errKeys, lang){
     labels.forEach(l => { const v = keys[l]; if (Array.isArray(v)){ sum += +v[0] || 0; n += +v[1] || 0; } err += +errKeys[l] || 0; });
     cells.push({k, ri, label: labels[0], avg: n >= 2 ? sum / n : null, n, err});
   }));
+  const en = keys.Enter; const enAvg = Array.isArray(en) && en[1] >= 2 ? en[0] / en[1] : null;
+  cells.push({k: "Enter", ri: 1, label: "Enter", avg: enAvg, n: Array.isArray(en) ? +en[1] || 0 : 0, err: +errKeys.Enter || 0});
   const sp = keys.Space; const spAvg = Array.isArray(sp) && sp[1] >= 2 ? sp[0] / sp[1] : null;
   cells.push({k: " ", ri: 3, label: "띄어쓰기", avg: spAvg, n: Array.isArray(sp) ? +sp[1] || 0 : 0, err: +errKeys.Space || 0});
-  const avgs = cells.filter(c => c.avg !== null).map(c => c.avg);
+  const avgs = cells.filter(c => c.avg !== null && c.k !== "Enter").map(c => c.avg);
   if (!avgs.length) return `<div class="empty">자판 히트맵을 그릴 입력이 아직 부족해요.</div>`;
   const lo = Math.min(...avgs), hi = Math.max(...avgs), span = Math.max(1, hi - lo);
-  const style = c => { if (c.avg === null) return ""; const t = (c.avg - lo) / span; return `background:color-mix(in srgb, hsl(${Math.round(130 - 130 * t)} 85% 50%) ${Math.round(18 + 52 * t)}%, var(--cap))`; };
-  const cell = c => `<span class="kb-key${c.k === " " ? " space" : ""}${c.avg === null && !c.err ? " none" : ""}" style="${style(c)}" title="${esc(c.label)}${c.avg !== null ? ` · 평균 ${Math.round(c.avg)}ms · ${c.n}번` : c.n ? ` · ${c.n}번` : " · 입력 없음"}${c.err ? ` · 막힘 ${c.err}번` : ""}">${esc(c.label)}${c.avg !== null ? `<small>${Math.round(c.avg)}</small>` : ""}${c.err ? `<i class="kb-err">${c.err}</i>` : ""}</span>`;
+  const style = c => { if (c.avg === null) return ""; const t = Math.min(1, Math.max(0, (c.avg - lo) / span)); return `background:color-mix(in srgb, hsl(${Math.round(130 - 130 * t)} 85% 50%) ${Math.round(18 + 52 * t)}%, var(--cap))`; };
+  const cell = c => `<span class="kb-key${c.k === " " ? " space" : c.k === "Enter" ? " enter" : ""}${c.avg === null && !c.err ? " none" : ""}" style="${style(c)}" title="${esc(c.label)}${c.avg !== null ? ` · 평균 ${Math.round(c.avg)}ms · ${c.n}번` : c.n ? ` · ${c.n}번` : " · 입력 없음"}${c.err ? ` · 막힘 ${c.err}번` : ""}">${esc(c.label)}${c.avg !== null ? `<small>${Math.round(c.avg)}</small>` : ""}${c.err ? `<i class="kb-err">${c.err}</i>` : ""}</span>`;
   let h = `<div class="kb">`;
   for (let r = 0; r < 3; r++) h += `<div class="kb-row">` + cells.filter(c => c.ri === r).map(cell).join("") + `</div>`;
   h += `<div class="kb-row sp">` + cell(cells[cells.length - 1]) + `</div></div>`;
@@ -1118,8 +1148,8 @@ function minuteChart(segs, dur){
 /* 느린 자판 집중 연습: 느린 자판·자주 막힌 자판이 많이 들어간 낱말과 문장을 골라 연습 묶음을 만들어요 */
 function weakKeys(keys, errKeys){
   const slow = keyRank(keys, 3).slow.map(x => x.k);
-  const errs = Object.entries(errKeys || {}).filter(([k, v]) => +v >= 2 && k !== "Space").sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k]) => k);
-  const out = []; [...errs, ...slow].forEach(k => { if (k !== "Space" && !out.includes(k)) out.push(k); });
+  const errs = Object.entries(errKeys || {}).filter(([k, v]) => +v >= 2 && k !== "Space" && k !== "Enter").sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k]) => k);
+  const out = []; [...errs, ...slow].forEach(k => { if (k !== "Space" && k !== "Enter" && !out.includes(k)) out.push(k); });
   return out.slice(0, 6);
 }
 let focusCache = {key: "", val: null};
